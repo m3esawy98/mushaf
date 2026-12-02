@@ -487,6 +487,23 @@
   @keyframes ayhit{0%{opacity:0}10%{opacity:1}72%{opacity:1}100%{opacity:0}}
   .ayhl i.hit{background:rgba(255,193,7,.42);animation:ayhit 4.5s ease forwards}
   @media (prefers-reduced-motion:reduce){.ayhl i.hit{animation:none}}
+  /* آخر عمليات البحث والمفضلة */
+  .srchhist{margin:12px 2px 4px;display:flex;flex-direction:column;gap:12px}
+  .shsec h4{display:flex;align-items:center;gap:6px;margin:0 0 7px;font-family:var(--head);font-size:14px;font-weight:600;color:var(--muted)}
+  .shsec h4 svg{width:15px;height:15px}
+  .shsec h4 .shclear{margin-inline-start:auto;border:0;background:none;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;padding:2px 4px}
+  .shchips{display:flex;flex-wrap:wrap;gap:7px}
+  .shchip{display:inline-flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;overflow:hidden;max-width:100%}
+  .shchip.fav{border-color:var(--accent);background:var(--accent-soft)}
+  .shchip button{border:0;background:none;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center}
+  .shchip .chq{padding:6px 4px 6px 12px;padding-inline-start:12px;padding-inline-end:4px;font-size:14px;gap:5px;min-width:0}
+  .shchip .chq span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:14em}
+  .shchip .chq small{font-size:10px;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:0 5px}
+  .shchip.fav .chq small{background:var(--card)}
+  .shchip .chs,.shchip .chd{width:28px;height:30px;justify-content:center;color:var(--muted)}
+  .shchip .chs svg{width:15px;height:15px}
+  .shchip .chs.on{color:var(--accent)}
+  .shchip .chd{font-size:13px;padding-inline-end:4px}
 </style>
 </head>
 <body>
@@ -556,6 +573,7 @@
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
       <input id="search" type="search" autocomplete="off" enterkeyhint="search">
     </label>
+    <div class="srchhist hidden" id="srchHist" aria-label="عمليات البحث المحفوظة"></div>
     <div class="stickybg">
       <div class="tabs" role="tablist" aria-label="أقسام الفهرس">
         <button role="tab" aria-selected="true" data-tab="surahs">السور<small>١١٤</small></button>
@@ -1172,7 +1190,61 @@ function build(t, qRaw){
   }
   return rows.join("") || `<li class="empty">لا توجد نتائج</li>`;
 }
-function render(){ listEl.dataset.sec = tab; listEl.innerHTML = build(tab, searchEl.value); renderAyRes(); }
+function render(){ listEl.dataset.sec = tab; listEl.innerHTML = build(tab, searchEl.value); renderAyRes(); paintHist(); }
+/* ---------- آخر عمليات البحث (على الجهاز) والمفضلة (بتتزامن) ---------- */
+const HIST_MAX = 10;
+const shKey = (q, x) => snorm(q) + (x ? "|x" : "");
+const SH = {
+  recent(){ const a = LS.get("mushaf:srchRecent", []); return Array.isArray(a) ? a.filter(e=>e && e.q) : []; },
+  favs(){ const a = LS.get("mushaf:srchFav", []); return Array.isArray(a) ? a.filter(e=>e && e.q) : []; },
+  fdels(){ const d = LS.get("mushaf:srchFavDel", {}); return d && typeof d==="object" ? d : {}; },
+  isFav(q, x){ const k = shKey(q, x); return this.favs().some(e=>shKey(e.q, e.x)===k); },
+  add(q, x){
+    q = String(q).trim().replace(/\s+/g, " "); if(!q) return; x = !!x; const k = shKey(q, x);
+    LS.set("mushaf:srchRecent", [{q, x, t:Date.now()}, ...this.recent().filter(e=>shKey(e.q, e.x)!==k)].slice(0, HIST_MAX));
+  },
+  delRecent(k){ LS.set("mushaf:srchRecent", this.recent().filter(e=>shKey(e.q, e.x)!==k)); },
+  clearRecent(){ LS.set("mushaf:srchRecent", []); },
+  fav(q, x){ x = !!x; const k = shKey(q, x);
+    LS.set("mushaf:srchFav", [{q, x, t:Date.now()}, ...this.favs().filter(e=>shKey(e.q, e.x)!==k)]);
+    const d = this.fdels(); delete d[k]; LS.set("mushaf:srchFavDel", d); syncSoon(); },
+  unfav(k){ LS.set("mushaf:srchFav", this.favs().filter(e=>shKey(e.q, e.x)!==k)); const d = this.fdels(); d[k] = Date.now(); LS.set("mushaf:srchFavDel", d); syncSoon(); }
+};
+const srchHist = $("srchHist");
+const STAR = on => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.9l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9z"/></svg>`;
+function shChip(e, fav){
+  const k = shKey(e.q, e.x);
+  return `<span class="shchip${fav ? " fav" : ""}"><button type="button" class="chq" data-k="${esc(k)}" data-q="${esc(e.q)}" data-x="${e.x ? 1 : 0}"><span>${esc(e.q)}</span>${e.x ? "<small>بالظبط</small>" : ""}</button>`
+    + (fav ? `<button type="button" class="chs on" data-unfav="${esc(k)}" aria-label="شيل «${esc(e.q)}» من المفضلة">${STAR(true)}</button>`
+           : `<button type="button" class="chs" data-fav="${esc(k)}" aria-label="ضيف «${esc(e.q)}» للمفضلة">${STAR(false)}</button><button type="button" class="chd" data-del="${esc(k)}" aria-label="امسح «${esc(e.q)}»">✕</button>`)
+    + `</span>`;
+}
+function paintHist(){
+  if(!srchHist) return;
+  if(searchEl.value.trim()){ srchHist.classList.add("hidden"); return; }
+  const F = SH.favs(), fk = new Set(F.map(e=>shKey(e.q, e.x))), R = SH.recent().filter(e=>!fk.has(shKey(e.q, e.x)));
+  let h = "";
+  if(F.length) h += `<section class="shsec"><h4>${STAR(true)}المفضلة</h4><div class="shchips">${F.map(e=>shChip(e, true)).join("")}</div></section>`;
+  if(R.length) h += `<section class="shsec"><h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>آخر عمليات البحث<button type="button" class="shclear">مسح الكل</button></h4><div class="shchips">${R.map(e=>shChip(e, false)).join("")}</div></section>`;
+  srchHist.innerHTML = h; srchHist.classList.toggle("hidden", !h);
+}
+function shRun(q, x){
+  if(x !== ayExact){ ayExact = x; LS.set("mushaf:srchExact", x); }
+  searchEl.value = q; ayQ = ""; SH.add(q, x); render();
+}
+srchHist.addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.classList.contains("shclear")){ SH.clearRecent(); paintHist(); return; }
+  if(b.dataset.del){ SH.delRecent(b.dataset.del); paintHist(); return; }
+  if(b.dataset.unfav){ SH.unfav(b.dataset.unfav); paintHist(); toast("اتشالت من المفضلة"); return; }
+  if(b.dataset.fav){ const r = SH.recent().find(x=>shKey(x.q, x.x)===b.dataset.fav); if(r){ SH.fav(r.q, r.x); paintHist(); toast("اتضافت للمفضلة"); } return; }
+  if(b.classList.contains("chq")) shRun(b.dataset.q, b.dataset.x==="1");
+});
+// الكلمة بتتسجل لما تدوس على نتيجة أو «بحث» من الكيبورد، مش وانت بتكتب
+function shRecord(){ const v = searchEl.value.trim(); if(v) SH.add(v, ayExact); }
+listEl.addEventListener("click", e=>{ if(e.target.closest("[data-page]")) shRecord(); }, true);
+$("ayRes").addEventListener("click", e=>{ if(e.target.closest("[data-ayid]")) shRecord(); }, true);
+searchEl.addEventListener("keydown", e=>{ if(e.key==="Enter"){ shRecord(); searchEl.blur(); } });
 
 /* ---------- شاشة القسم ---------- */
 const secSearch = $("secSearch");
@@ -2279,6 +2351,9 @@ function localDoc(){
   if(lp && lt) d.last = { p: lp, t: lt };
   const tb = tfbm.raw(); if(tb && tb.t) d.tfbm = tb;
   const lb = lsbm.raw(); if(lb && lb.t) d.lsbm = lb;
+  d.sf = {};
+  SH.favs().forEach(e=>{ d.sf[shKey(e.q, e.x)] = { t: e.t || 1, q: e.q, x: e.x ? 1 : 0 }; });
+  Object.entries(SH.fdels()).forEach(([k,t])=>{ if(!d.sf[k] || t > d.sf[k].t) d.sf[k] = { t, d: 1 }; });
   return d;
 }
 /* اللي جاي من السيرفر بيتدمج مع اللي على الجهاز دلوقتي (الأحدث يكسب)، مش بيمسحه:
@@ -2296,6 +2371,11 @@ function applyDoc(doc){
     Object.entries(doc.tdb).forEach(([id,e])=>{ if(e.d) td[id] = e.t; else tk.push({id, s:e.s, a:e.a, b:e.b, note:e.n||"", g:e.g||[], t:e.t}); });
     tk.sort((x,y)=>y.t-x.t); LS.set("mushaf:tdb", tk); LS.set("mushaf:tdbdel", td);
   }
+  if(doc.sf){
+    const m = mergeMap(loc.sf, doc.sf), keep = [], dels = {};
+    Object.entries(m).forEach(([k,e])=>{ if(e.d) dels[k] = e.t; else if(e.q) keep.push({q:e.q, x:!!e.x, t:e.t}); });
+    keep.sort((a,b)=>b.t-a.t); LS.set("mushaf:srchFav", keep); LS.set("mushaf:srchFavDel", dels);
+  }
   if(doc.lsbm && doc.lsbm.t){ const cur = lsbm.raw(); if(!cur || !cur.t || doc.lsbm.t > cur.t) LS.set("mushaf:lsbm", doc.lsbm); }
   if(doc.tfbm && doc.tfbm.t){ const cur = tfbm.raw(); if(!cur || !cur.t || doc.tfbm.t > cur.t) LS.set("mushaf:tfbm", doc.tfbm); }
   if(doc.last && doc.last.t > LS.get("mushaf:lastAt", 0)){ LS.set("mushaf:last", doc.last.p); LS.set("mushaf:lastAt", doc.last.t); }
@@ -2312,6 +2392,7 @@ function refreshAfterSync(){
   else if(h==="" || h==="#") renderHome();
   else if(h.startsWith("#bookmarks")) renderBookmarks();
   else if(h.startsWith("#tadabbur")) renderTd();
+  else if(h.startsWith("#index")) paintHist();
   paintSync();
 }
 async function syncNow(){
@@ -2320,7 +2401,8 @@ async function syncNow(){
   const sent = JSON.stringify(localDoc());
   try{ const j = await api({ code, doc: JSON.parse(sent) }); applyDoc(j.doc); LS.set("mushaf:syncAt", Date.now()); syncErr = "";
     // حاجة اتغيرت وإحنا بنزامن: نبعتها هي كمان
-    if(JSON.stringify(localDoc().bm) !== JSON.stringify(JSON.parse(sent).bm) || JSON.stringify(localDoc().tdb) !== JSON.stringify(JSON.parse(sent).tdb)) setTimeout(()=>syncSoon(300), 0); }
+    { const now = localDoc(), was = JSON.parse(sent);
+      if(["bm","tdb","sf"].some(k=>JSON.stringify(now[k]) !== JSON.stringify(was[k]))) setTimeout(()=>syncSoon(300), 0); } }
   catch(e){ syncErr = e.message==="not_found" ? "الكود ده اتمسح من السيرفر" : navigator.onLine===false ? "مفيش نت — هتتزامن لما النت يرجع" : "المزامنة ما اشتغلتش — هنحاول تاني"; }
   syncBusy = false; refreshAfterSync();
 }
