@@ -94,6 +94,16 @@ function clean(doc){
     if(v.d) out.lsbm = { t, d: 1 };
     else { const s = parseInt(v.s, 10), a = parseInt(v.a, 10);
       if(s >= 1 && s <= 114 && a >= 1 && a <= 286) out.lsbm = { s, a, t }; } }
+  // كلمات البحث المفضلة
+  if(doc && doc.sf && typeof doc.sf === "object"){
+    out.sf = {};
+    for(const [k, v] of Object.entries(doc.sf).slice(0, 300)){
+      const t = Number(v && v.t); if(typeof k !== "string" || !k || k.length > 80 || !(t > 0)) continue;
+      if(v.d){ out.sf[k] = { t: Math.floor(t), d: 1 }; continue; }
+      const q = typeof v.q === "string" ? v.q.trim().slice(0, 60) : ""; if(!q) continue;
+      out.sf[k] = { t: Math.floor(t), q, x: v.x ? 1 : 0 };
+    }
+  }
   return out;
 }
 function merge(a, b){
@@ -107,6 +117,8 @@ function merge(a, b){
   out.lsbm = a.lsbm;
   if(b.lsbm && (!out.lsbm || b.lsbm.t > out.lsbm.t)) out.lsbm = b.lsbm;
   if(!out.lsbm) delete out.lsbm;
+  if(a.sf || b.sf){ out.sf = { ...(a.sf || {}) };
+    for(const [k, e] of Object.entries(b.sf || {})) if(!out.sf[k] || e.t > out.sf[k].t) out.sf[k] = e; }
   return out;
 }
 
