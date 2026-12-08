@@ -517,6 +517,12 @@
   .wdone b{font-family:var(--head);font-size:14.5px;font-weight:600;line-height:1.3}
   .wdone.empty b{font-family:inherit;font-size:12px;font-weight:400;color:var(--muted)}
   #hfbmPage .wdone{width:100%;margin-bottom:10px;padding:10px 12px}
+  /* كارت «علاماتك» وكروت الأوراد أطول حاجة بسيطة */
+  #bmRow{align-items:stretch}
+  #bmRow .bmone{min-height:132px}
+  /* الشاشات الضيقة: كارت «علاماتك» يصغّر صورته شوية عشان كروت الأوراد تفضل ظاهرة كاملة */
+  #bmRow .wds{min-width:0}
+  @media (max-width:420px){ #bmRow .bmone{gap:9px;padding:8px} #bmRow .bmone .thumb{width:54px;height:auto;align-self:stretch} #bmRow .wdone{padding:7px 8px} }
 </style>
 </head>
 <body>
