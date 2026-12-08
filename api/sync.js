@@ -99,6 +99,11 @@ function clean(doc){
     if(v.d) out.hfbm = { t, d: 1 };
     else { const s = parseInt(v.s, 10), a = parseInt(v.a, 10);
       if(s >= 1 && s <= 114 && a >= 1 && a <= 286) out.hfbm = { s, a, t }; } }
+  // علامة ورد المراجعة: واحدة بس
+  if(doc && doc.rvbm && Number(doc.rvbm.t) > 0){ const v = doc.rvbm, t = Math.floor(Number(v.t));
+    if(v.d) out.rvbm = { t, d: 1 };
+    else { const s = parseInt(v.s, 10), a = parseInt(v.a, 10);
+      if(s >= 1 && s <= 114 && a >= 1 && a <= 286) out.rvbm = { s, a, t }; } }
   // كلمات البحث المفضلة
   if(doc && doc.sf && typeof doc.sf === "object"){
     out.sf = {};
@@ -125,6 +130,9 @@ function merge(a, b){
   out.hfbm = a.hfbm;
   if(b.hfbm && (!out.hfbm || b.hfbm.t > out.hfbm.t)) out.hfbm = b.hfbm;
   if(!out.hfbm) delete out.hfbm;
+  out.rvbm = a.rvbm;
+  if(b.rvbm && (!out.rvbm || b.rvbm.t > out.rvbm.t)) out.rvbm = b.rvbm;
+  if(!out.rvbm) delete out.rvbm;
   if(a.sf || b.sf){ out.sf = { ...(a.sf || {}) };
     for(const [k, e] of Object.entries(b.sf || {})) if(!out.sf[k] || e.t > out.sf[k].t) out.sf[k] = e; }
   return out;
