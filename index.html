@@ -507,16 +507,16 @@
   .shchip .chs svg{width:15px;height:15px}
   .shchip .chs.on{color:var(--accent)}
   .shchip .chd{font-size:13px;padding-inline-end:4px}
-  /* كارت ورد الحفظ اليومي جنب كارت «علاماتك» */
-  .hfone{flex:1 1 0;min-width:118px;display:flex;flex-direction:column;align-items:stretch;gap:2px;background:var(--card);border-radius:18px;border:0;padding:10px 12px;text-align:right;font:inherit;color:inherit;cursor:pointer;position:relative}
-  .hfone .hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
-  .hfone .tag{font-size:12px;color:var(--muted)}
-  .hfone .ic{width:34px;height:34px;border-radius:10px;background:#f3e7d3;display:flex;align-items:center;justify-content:center;flex:none}
-  .hfone b{font-family:var(--head);font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hfone small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hfone.empty small{white-space:normal;line-height:1.5}
-  .hfone em{font-style:normal;font-size:11.5px;color:var(--gold-ink);margin-top:2px}
-  #hfbmPage .hfone{width:100%;margin-bottom:12px}
+  /* كارتين ورد الحفظ وورد المراجعة فوق بعض جنب كارت «علاماتك» */
+  .wds{flex:1 1 0;min-width:118px;display:flex;flex-direction:column;gap:8px}
+  .wdone{flex:1;display:flex;flex-direction:column;justify-content:center;gap:1px;background:var(--card);border-radius:14px;border:0;padding:7px 10px;text-align:right;font:inherit;color:inherit;cursor:pointer;min-width:0}
+  .wdone .ic{display:none}
+  .wdone .txt{display:contents}
+  .wdone small{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .wdone small svg{width:14px;height:14px;flex:none}
+  .wdone b{font-family:var(--head);font-size:14.5px;font-weight:600;line-height:1.3}
+  .wdone.empty b{font-family:inherit;font-size:12px;font-weight:400;color:var(--muted)}
+  #hfbmPage .wdone{width:100%;margin-bottom:10px;padding:10px 12px}
 </style>
 </head>
 <body>
@@ -769,7 +769,7 @@
     </div>
   </div>
   <div class="ayahpick bmpick hidden" id="bmPick" role="dialog" aria-label="العلامة: وقفت عند أنهي آية">
-    <div class="bmmode" role="group" aria-label="نوع العلامة"><button type="button" data-mode="read">القراءة</button><button type="button" data-mode="listen">السماع</button><button type="button" data-mode="hifz">الحفظ</button></div>
+    <div class="bmmode" role="group" aria-label="نوع العلامة"><button type="button" data-mode="read">القراءة</button><button type="button" data-mode="listen">السماع</button><button type="button" data-mode="hifz">الحفظ</button><button type="button" data-mode="review">المراجعة</button></div>
     <div class="aph"><b>وقفت عند آية…</b><span class="bmacts"><button type="button" id="bmPageOnly">الصفحة بس</button><button type="button" id="bmRemove" class="ghost">شيل العلامة</button></span></div>
     <div class="ayahs" id="bmGrid"></div>
   </div>
@@ -1062,34 +1062,38 @@ function openLsbm(){
   setTimeout(()=>toast(`${LSBM_ICON} وقفت في السماع عند ${SURAHS[x.s-1][0]}، آية ${ar(x.a)}`, 2500), 350);
 }
 ["lsbmHome","lsbmPage"].forEach(k=>{ const el = $(k); if(el) el.addEventListener("click", e=>{ if(e.target.closest("[data-lsbm]")) openLsbm(); }); });
-/* ---------- علامة ورد الحفظ اليومي: واحدة بس، بتتسجل من زرار العلامة ← «الحفظ» ---------- */
-const hfbm = {
-  get(){ const x = LS.get("mushaf:hfbm", null); return x && !x.d && x.s ? x : null; },
-  raw(){ return LS.get("mushaf:hfbm", null); },
-  set(s, a){ LS.set("mushaf:hfbm", {s, a, t:Date.now()}); syncSoon(); },
-  clear(){ LS.set("mushaf:hfbm", {t:Date.now(), d:1}); syncSoon(); }
-};
+/* ---------- علامتين الأوراد: ورد الحفظ وورد المراجعة، كل واحدة علامة واحدة بتتسجل من زرار العلامة ---------- */
+const wirdStore = key => ({
+  get(){ const x = LS.get(key, null); return x && !x.d && x.s ? x : null; },
+  raw(){ return LS.get(key, null); },
+  set(s, a){ LS.set(key, {s, a, t:Date.now()}); syncSoon(); },
+  clear(){ LS.set(key, {t:Date.now(), d:1}); syncSoon(); }
+});
+const hfbm = wirdStore("mushaf:hfbm"), rvbm = wirdStore("mushaf:rvbm");
 const HFBM_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a5a1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.3 5 7.8 4.5 4 4.5v13c3.8 0 6.3.5 8 2 1.7-1.5 4.2-2 8-2v-13c-3.8 0-6.3.5-8 2z"/><path d="M12 6.5v13"/><path d="M15 10.5l1.5 1.5 3-3"/></svg>`;
-function hfbmCard(){
-  const x = hfbm.get();
-  if(!x) return `<button type="button" class="hfone empty press" data-hfbm="0"><span class="hd"><span class="tag">ورد الحفظ</span><span class="ic">${HFBM_ICON}</span></span>
-    <small>سجّله من زرار العلامة وانت بتقرا ← «الحفظ»</small></button>`;
-  const p = pageOfId(idOf(x.s, x.a));
-  return `<button type="button" class="hfone press" data-hfbm="1"><span class="hd"><span class="tag">ورد الحفظ</span><span class="ic">${HFBM_ICON}</span></span>
-    <b>${SURAHS[x.s-1][0]}، آية ${ar(x.a)}</b><small>صفحة ${ar(p)} · الجزء ${ar(juzAt(p)+1)}</small>${x.t ? `<em>${when(x.t)}</em>` : ""}</button>`;
+const RVBM_ICON = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2f5d86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg>`;
+const WIRDS = {
+  hf: { st: hfbm, name: "ورد الحفظ", mode: "hifz", lbl: "الحفظ", icon: HFBM_ICON },
+  rv: { st: rvbm, name: "ورد المراجعة", mode: "review", lbl: "المراجعة", icon: RVBM_ICON }
+};
+const wirdOfMode = m => Object.values(WIRDS).find(w=>w.mode===m);
+function wirdCard(k){
+  const w = WIRDS[k], x = w.st.get();
+  return `<button type="button" class="wdone ${k}${x ? "" : " empty"} press" data-wd="${k}"><span class="ic">${w.icon}</span>
+    <span class="txt"><small>${w.icon}${w.name}</small><b>${x ? `${SURAHS[x.s-1][0]}، آية&nbsp;${ar(x.a)}` : "لسه ما اتسجّلش"}</b></span></button>`;
 }
-function openHfbm(){
-  const x = hfbm.get();
-  if(!x){ toast(`${HFBM_ICON} افتح صفحة الورد، ودوس زرار العلامة اللي فوق ← «الحفظ» واختار الآية`, 4500); return; }
+function openWird(k){
+  const w = WIRDS[k], x = w.st.get();
+  if(!x){ toast(`${w.icon} افتح صفحة الورد، ودوس زرار العلامة اللي فوق ← «${w.lbl}» واختار الآية`, 4500); return; }
   const id = idOf(x.s, x.a); openPage(pageOfId(id));
-  setTimeout(()=>{ toast(`${HFBM_ICON} ورد الحفظ: ${SURAHS[x.s-1][0]}، آية ${ar(x.a)}`, 2500); if(typeof ayFlash==="function") ayFlash(id); }, 350);
+  setTimeout(()=>{ toast(`${w.icon} ${w.name}: ${SURAHS[x.s-1][0]}، آية ${ar(x.a)}`, 2500); if(typeof ayFlash==="function") ayFlash(id); }, 350);
 }
-["bmRow","hfbmPage"].forEach(k=>{ const el = $(k); if(el) el.addEventListener("click", e=>{ if(e.target.closest("[data-hfbm]")) openHfbm(); }); });
+["bmRow","hfbmPage"].forEach(k=>{ const el = $(k); if(el) el.addEventListener("click", e=>{ const b = e.target.closest("[data-wd]"); if(b) openWird(b.dataset.wd); }); });
 function paintTfbmCards(){
   const t = tfbm.get(), l = lsbm.get();
   $("bmPair").classList.toggle("two", !!(t && l)); $("bmPair").classList.toggle("none", !t && !l);
   $("tfbmHome").innerHTML = tfbmCard(true); $("lsbmHome").innerHTML = lsbmCard();
-  if($("hfbmPage")) $("hfbmPage").innerHTML = hfbm.get() ? hfbmCard() : "";
+  if($("hfbmPage")) $("hfbmPage").innerHTML = Object.keys(WIRDS).filter(k=>WIRDS[k].st.get()).map(wirdCard).join("");
   $("tfbmPage").innerHTML = tfbmCard(); $("lsbmPage").innerHTML = l ? lsbmCard().replace('class="bmhalf press"', 'class="bmhalf press" style="margin-bottom:12px"') : "";
 }
 var tfGoto = null;   // آية عايزين التفسير يفتح عليها بعد ما الصفحة تتفتح
@@ -1121,7 +1125,7 @@ function renderHome(){
     return `<button class="bmone press" data-page="${p}"${x.a ? ` data-bma="${x.a}"` : ""}><img class="thumb" data-thumb="${p}" alt="">
       <span class="txt"><b>${bmTitle(x, m)}</b><small>${m.m1}</small>${p<=QURAN_PAGES ? `<small>الحزب ${ar(m.hizb)} · الربع ${ar(m.rub+1)}</small>` : ""}${t ? `<em>${when(t)}</em>` : ""}</span>
       <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>`; }).join("");
-  $("bmRow").insertAdjacentHTML("beforeend", hfbmCard());
+  $("bmRow").insertAdjacentHTML("beforeend", `<div class="wds">${wirdCard("hf")}${wirdCard("rv")}</div>`);
   $("bmHint").classList.toggle("hidden", !!list.length);
   $("bmAll").classList.toggle("hidden", all.length < 2);
   $("bmAll").textContent = `عرض الكل (${ar(all.length)})`;
@@ -1437,7 +1441,7 @@ function openBmPick(){
   const ay = pageAyahs(current);
   let cur = bm.get(current);
   if(bmMode==="listen"){ const l = lsbm.get(); const i = l ? ay.findIndex(([s,a])=>s===l.s && a===l.a) : -1; cur = i>=0 ? {a:i+1} : null; }
-  if(bmMode==="hifz"){ const l = hfbm.get(); const i = l ? ay.findIndex(([s,a])=>s===l.s && a===l.a) : -1; cur = i>=0 ? {a:i+1} : null; }
+  { const w = wirdOfMode(bmMode); if(w){ const l = w.st.get(); const i = l ? ay.findIndex(([s,a])=>s===l.s && a===l.a) : -1; cur = i>=0 ? {a:i+1} : null; } }
   // اقتراح: الآية اللي بتتقري دلوقتي لو في الصفحة دي
   let sug = 0; if(aud && !aud.bism){ const i = ay.findIndex(([s,a])=>idOf(s,a)===aud.id); if(i>=0) sug = i+1; }
   const multi = new Set(ay.map(x=>x[0])).size > 1; let html = "", lastS = 0;
@@ -1463,13 +1467,13 @@ bmBtn.onclick = e=>{ e.stopPropagation(); if(bmPick.classList.contains("hidden")
 $("bmGrid").addEventListener("click", e=>{ const b = e.target.closest("button[data-pos]"); if(!b) return; const a = +b.dataset.pos;
   if(bmMode==="listen"){ const sa = pageAyahs(current)[a-1]; lsbm.set(sa[0], sa[1]); closeBmPick(); paintTfbmCards();
     toast(`${LSBM_ICON} اتحفظت علامة السماع عند ${SURAHS[sa[0]-1][0]}، آية ${ar(sa[1])}`); return; }
-  if(bmMode==="hifz"){ const sa = pageAyahs(current)[a-1]; hfbm.set(sa[0], sa[1]); closeBmPick(); paintTfbmCards();
-    toast(`${HFBM_ICON} اتسجّل ورد الحفظ عند ${SURAHS[sa[0]-1][0]}، آية ${ar(sa[1])}`); return; }
+  { const w = wirdOfMode(bmMode); if(w){ const sa = pageAyahs(current)[a-1]; w.st.set(sa[0], sa[1]); closeBmPick(); paintTfbmCards();
+    toast(`${w.icon} اتسجّل ${w.name} عند ${SURAHS[sa[0]-1][0]}، آية ${ar(sa[1])}`); return; } }
   bm.set(current, a); bmSaved(a); });
 $("bmPageOnly").onclick = ()=>{ bm.set(current, null); bmSaved(null); };
 $("bmRemove").onclick = ()=>{
   if(bmMode==="listen"){ lsbm.clear(); closeBmPick(); paintTfbmCards(); toast("اتشالت علامة السماع"); return; }
-  if(bmMode==="hifz"){ hfbm.clear(); closeBmPick(); paintTfbmCards(); toast("اتشالت علامة ورد الحفظ"); return; }
+  { const w = wirdOfMode(bmMode); if(w){ w.st.clear(); closeBmPick(); paintTfbmCards(); toast(`اتشالت علامة ${w.name}`); return; } }
   bm.remove(current); setBm(false); closeBmPick(); toast("اتشالت العلامة"); };
 document.addEventListener("click", e=>{ if(!e.target.closest("#bmPick,#bmBtn")) closeBmPick(); });
 
@@ -2395,6 +2399,7 @@ function localDoc(){
   const tb = tfbm.raw(); if(tb && tb.t) d.tfbm = tb;
   const lb = lsbm.raw(); if(lb && lb.t) d.lsbm = lb;
   const hb = hfbm.raw(); if(hb && hb.t) d.hfbm = hb;
+  const rb = rvbm.raw(); if(rb && rb.t) d.rvbm = rb;
   d.sf = {};
   SH.favs().forEach(e=>{ d.sf[shKey(e.q, e.x)] = { t: e.t || 1, q: e.q, x: e.x ? 1 : 0 }; });
   Object.entries(SH.fdels()).forEach(([k,t])=>{ if(!d.sf[k] || t > d.sf[k].t) d.sf[k] = { t, d: 1 }; });
@@ -2420,6 +2425,7 @@ function applyDoc(doc){
     Object.entries(m).forEach(([k,e])=>{ if(e.d) dels[k] = e.t; else if(e.q) keep.push({q:e.q, x:!!e.x, t:e.t}); });
     keep.sort((a,b)=>b.t-a.t); LS.set("mushaf:srchFav", keep); LS.set("mushaf:srchFavDel", dels);
   }
+  if(doc.rvbm && doc.rvbm.t){ const cur = rvbm.raw(); if(!cur || !cur.t || doc.rvbm.t > cur.t) LS.set("mushaf:rvbm", doc.rvbm); }
   if(doc.hfbm && doc.hfbm.t){ const cur = hfbm.raw(); if(!cur || !cur.t || doc.hfbm.t > cur.t) LS.set("mushaf:hfbm", doc.hfbm); }
   if(doc.lsbm && doc.lsbm.t){ const cur = lsbm.raw(); if(!cur || !cur.t || doc.lsbm.t > cur.t) LS.set("mushaf:lsbm", doc.lsbm); }
   if(doc.tfbm && doc.tfbm.t){ const cur = tfbm.raw(); if(!cur || !cur.t || doc.tfbm.t > cur.t) LS.set("mushaf:tfbm", doc.tfbm); }
