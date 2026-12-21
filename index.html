@@ -522,7 +522,7 @@
   #bmRow .bmone{min-height:132px}
   /* الشاشات الضيقة: كارت «علاماتك» يصغّر صورته شوية عشان كروت الأوراد تفضل ظاهرة كاملة */
   #bmRow .wds{min-width:0}
-  @media (max-width:420px){ #bmRow .bmone{gap:9px;padding:8px} #bmRow .bmone .thumb{width:54px;height:auto;align-self:stretch} #bmRow .wdone{padding:7px 8px} }
+  @media (max-width:480px){ #bmRow .bmone{gap:9px;padding:8px} #bmRow .bmone .thumb{width:54px;height:auto;align-self:stretch} #bmRow .wdone{padding:7px 8px} #bmRow .bmone b{font-size:17px} }
   /* الشريط اللي فوق في صفحة المصحف نازل شوية عن حافة الشاشة، عشان التغبيشة اللي بيعملها الآيفون فوق ماتيجيش على كلامه */
   @supports (-webkit-touch-callout:none){ .bar.top{padding-top:max(calc(20px + env(safe-area-inset-top)), var(--edge,0px))} }
 </style>
@@ -1131,7 +1131,9 @@ function renderHome(){
   const all = bm.all().slice().sort((x,y)=>(y.t||0)-(x.t||0)), list = all.slice(0, 1);
   $("bmRow").innerHTML = list.map(x=>{ const {p, t} = x, m = pageMeta(p);
     return `<button class="bmone press" data-page="${p}"${x.a ? ` data-bma="${x.a}"` : ""}><img class="thumb" data-thumb="${p}" alt="">
-      <span class="txt"><b>${bmTitle(x, m)}</b><small>${m.m1}</small>${p<=QURAN_PAGES ? `<small>الحزب ${ar(m.hizb)} · الربع ${ar(m.rub+1)}</small>` : ""}${t ? `<em>${when(t)}</em>` : ""}</span>
+      <span class="txt">${(()=>{ const sa = bmAyah(x);
+        if(p>QURAN_PAGES) return `<b>${m.name}</b><small>${m.m1}</small>`;
+        return `<b>${sa ? SURAHS[sa[0]-1][0] : m.name}، صفحة ${ar(p)}</b><small>الجزء ${ar(juzAt(p)+1)} · الحزب ${ar(m.hizb)}</small><small>الربع ${ar(m.rub+1)}${sa ? ` · آية ${ar(sa[1])}` : ""}</small>`; })()}${t ? `<em>${when(t)}</em>` : ""}</span>
       <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>`; }).join("");
   $("bmRow").insertAdjacentHTML("beforeend", `<div class="wds">${wirdCard("hf")}${wirdCard("rv")}</div>`);
   $("bmHint").classList.toggle("hidden", !!list.length);
