@@ -529,6 +529,7 @@
   #bmRow .bmone .thumb{width:76px;height:auto;aspect-ratio:1050/1551;align-self:center;object-fit:contain;object-position:center}
   @media (max-width:420px){ #bmRow .bmone .thumb{width:64px} }
   .bmone small.bmjz{font-size:15.5px}
+  .bmone small.bmjz,.bmone small.bmay{text-align:center;align-self:stretch}
   /* الرئيسية: مسافات أقل عشان كروت السماع والتفسير تبان كاملة من غير نزول */
   #v-home .searchbox{margin-top:12px}
   #v-home .cont{margin-top:12px;padding-top:11px;padding-bottom:11px}
@@ -1146,7 +1147,7 @@ function renderHome(){
     return `<button class="bmone press" data-page="${p}"${x.a ? ` data-bma="${x.a}"` : ""}><img class="thumb" data-thumb="${p}" alt="">
       <span class="txt">${(()=>{ const sa = bmAyah(x);
         if(p>QURAN_PAGES) return `<b>${m.name}</b><small>${m.m1}</small>`;
-        return `<b>${sa ? SURAHS[sa[0]-1][0] : m.name}، ص ${ar(p)}</b><small class="bmjz">الجزء ${ar(juzAt(p)+1)}</small><small>الحزب ${ar(m.hizb)} · الربع ${ar(m.rub+1)}</small>${sa ? `<small>آية ${ar(sa[1])}</small>` : ""}`; })()}${t ? `<em>${when(t)}</em>` : ""}</span>
+        return `<b>${sa ? SURAHS[sa[0]-1][0] : m.name}، ص ${ar(p)}</b><small class="bmjz">الجزء ${ar(juzAt(p)+1)}</small><small>الحزب ${ar(m.hizb)} · الربع ${ar(m.rub+1)}</small>${sa ? `<small class="bmay">آية ${ar(sa[1])}</small>` : ""}`; })()}${t ? `<em>${when(t)}</em>` : ""}</span>
       <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>`; }).join("");
   $("bmRow").insertAdjacentHTML("beforeend", `<div class="wds">${wirdCard("hf")}${wirdCard("rv")}</div>`);
   $("bmHint").classList.toggle("hidden", !!list.length);
