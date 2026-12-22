@@ -1410,8 +1410,12 @@ let current = 1, lastView = "#", plMeasured = false;
 
 function openPage(p){
   p = Math.max(1, Math.min(TOTAL, p|0));
-  if(location.hash !== "#page-"+p) location.hash = "page-"+p;
-  else show(p);
+  if(location.hash === "#page-"+p){ show(p); return; }
+  // وانت جوه المصحف: تقليب الصفحات مايزودش خطوات في السجل، فزرار الرجوع بيرجع خطوة واحدة على طول ومايعلّقش
+  if(/^#page-/.test(location.hash) && wasReader && backTo == null){
+    try{ history.replaceState({rd: rdDepth}, "", "#page-"+p); show(p); return; }catch(e){}
+  }
+  location.hash = "page-"+p;
 }
 function setBm(on){
   bmBtn.classList.toggle("on", on);
