@@ -525,6 +525,9 @@
   @media (max-width:420px){ #bmRow .bmone{gap:9px;padding:8px} #bmRow .bmone .thumb{width:54px;height:auto;align-self:stretch} #bmRow .wdone{padding:7px 8px} }
   /* الشريط اللي فوق في صفحة المصحف نازل شوية عن حافة الشاشة، عشان التغبيشة اللي بيعملها الآيفون فوق ماتيجيش على كلامه */
   @supports (-webkit-touch-callout:none){ .bar.top{padding-top:max(calc(20px + env(safe-area-inset-top)), var(--edge,0px))} }
+  /* صورة الصفحة في كارت «علاماتك» كاملة من غير قص */
+  #bmRow .bmone .thumb{width:76px;height:auto;aspect-ratio:1050/1551;align-self:center;object-fit:contain;object-position:center}
+  @media (max-width:420px){ #bmRow .bmone .thumb{width:64px} }
 </style>
 </head>
 <body>
